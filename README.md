@@ -1,34 +1,92 @@
 # Smart Traffic and Speed Violation Detection System
 
-A four-lane traffic system that counts vehicles, gives the busiest lane the first green, measures speed and photographs vehicles above 20 km/h.
+An embedded four-lane traffic monitoring and control prototype that uses ultrasonic sensors, distributed microcontrollers and camera modules to count vehicles, prioritise traffic flow and record potential speed violations.
 
+## System Architecture
+
+```text
+8 × HC-SR04 Ultrasonic Sensors
+             |
+     2 × Arduino Nano
+             |
+      Central ESP32
+       /          \
+Traffic Lights   4 × ESP32-CAM
+                      |
+                 SD Card
+                      |
+               HTTPS Upload
+                      |
+          ASP.NET Core API + MySQL
+                      |
+                   Cloudinary
+                      |
+              Next.js Dashboard
 ```
-8 x HC-SR04 -> 2 x Arduino Nano -> central ESP32 -> 4 x ESP32-CAM -> SD card
-                                        |                 |
-                                        +---- HTTPS ------+-> ASP.NET Core + MySQL + Cloudinary -> Next.js dashboard
-```
 
-| Folder | Contents |
-|---|---|
-| `Microcontroller Codes/` | Seven independent sketches, one folder per device |
-| `Firmware Tests/` | Tests of the firmware logic that run on a PC |
-| `Project Backend/` | ASP.NET Core API, Entity Framework Core, MySQL |
-| `Backend Tests/` | API and database tests |
-| `Project Frontend/` | Next.js dashboard |
-| `docs/` | Hardware, firmware, deployment, testing and security guides |
+## Hardware and Software
 
-## How it behaves
+| Component        | Purpose                                               |
+| ---------------- | ----------------------------------------------------- |
+| 2 × Arduino Nano | Process vehicle detection and counting for four lanes |
+| 1 × ESP32        | Coordinate traffic signals and lane prioritisation    |
+| 4 × ESP32-CAM    | Capture and upload lane-specific vehicle images       |
+| 8 × HC-SR04      | Detect vehicles using two sensors per lane            |
+| ASP.NET Core     | Backend API and application logic                     |
+| MySQL            | Store vehicle, traffic and violation records          |
+| Cloudinary       | Store uploaded vehicle images                         |
+| Next.js          | Web-based monitoring dashboard                        |
 
-- **Counting and speed.** Each lane has sensor A and, 10 cm further on, sensor B. Sensor A counts the vehicle. The time between the two sensors gives the speed: `km/h = (0.10 / seconds) * 3.6`. If the vehicle does not reach sensor B correctly, no speed is reported.
-- **Priority.** At the start of a cycle the ESP32 ranks the lanes by the vehicles that arrived since the last ranking. All four lanes are then served once, busiest first, with the same 10 s green, 3 s yellow and 1 s all-red. Vehicles arriving during a cycle count towards the next one, so a lane never waits beyond fourth place.
-- **Violations.** The ESP32 sends the event ID and measured speed to that lane's camera over the existing trigger wire. The camera takes two photos, saves them to its SD card and then uploads them. The backend joins the ESP32's report and the photos into one record by event ID.
+## Key Features
 
-## Start here
+**Vehicle detection and counting**
 
-1. Replace the exposed credentials: [docs/security.md](docs/security.md)
-2. Set up the backend: [Project Backend/README.md](Project%20Backend/README.md)
-3. Set up the website: [Project Frontend/README.md](Project%20Frontend/README.md)
-4. Flash the boards: [docs/firmware.md](docs/firmware.md)
-5. Test the hardware: [docs/testing.md](docs/testing.md)
+Each lane uses two ultrasonic sensors to detect vehicle movement. The Nano controllers process sensor readings and transmit lane counts to the central ESP32.
 
-See also [docs/hardware.md](docs/hardware.md), [docs/deployment.md](docs/deployment.md) and the [implementation log](docs/implementation-log.md).
+**Demand-based traffic prioritisation**
+
+At the beginning of each traffic cycle, the ESP32 ranks all four lanes by accumulated vehicle demand. Each lane receives one turn, with busier lanes served first. Green, yellow and all-red durations are fixed at 10, 3 and 1 seconds respectively. New arrivals are considered in the next cycle, preventing a lane from being indefinitely skipped.
+
+**Speed measurement**
+
+Vehicle speed is estimated from the elapsed time between two sensors positioned 10 cm apart:
+
+\[
+\text{Speed (km/h)} = \frac{0.10}{\text{Elapsed time (s)}} \times 3.6
+\]
+
+The configured violation threshold is 20 km/h. Speed detection remains experimental and requires physical calibration and validation; it should not be treated as an enforcement-grade measurement.
+
+**Image capture and violation records**
+
+When a potential violation is detected, the ESP32 sends an event identifier and speed reading to the corresponding ESP32-CAM. The camera captures images, saves them to its SD card and uploads them. The backend associates the images and event data using the shared event identifier.
+
+## Repository Structure
+
+| Directory                | Description                                                                             |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| `Microcontroller Codes/` | Seven independent firmware sketches for the Nano boards, central ESP32 and four cameras |
+| `Firmware Tests/`        | PC-based firmware logic tests                                                           |
+| `Project Backend/`       | ASP.NET Core API and database integration                                               |
+| `Backend Tests/`         | Backend and database tests                                                              |
+| `Project Frontend/`      | Next.js monitoring dashboard                                                            |
+| `docs/`                  | Hardware, firmware, testing, deployment and security documentation                      |
+
+## Getting Started
+
+- [Hardware architecture](docs/hardware.md)
+- [Firmware setup and flashing](docs/firmware.md)
+- [Testing guide](docs/testing.md)
+- [Security and credential configuration](docs/security.md)
+- [Deployment guide](docs/deployment.md)
+- [Implementation log](docs/implementation-log.md)
+
+For backend setup, see `Project Backend/README.md`. For dashboard setup, see `Project Frontend/README.md`.
+
+## Project Status
+
+The firmware, backend and dashboard have undergone local development and software-level testing. Integration has also been tested using simulated devices.
+
+**Physical hardware validation and deployment have not yet been completed.** Sensor accuracy, speed measurement, electrical compatibility and end-to-end device communication must be verified on the actual hardware before operational use.
+
+This project is an academic embedded-systems prototype exploring distributed microcontroller communication, sensor-based vehicle monitoring, traffic signal control and web-based data visualisation.
