@@ -1,8 +1,8 @@
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using TrafficControlSystem.Implementation.Services;
 using TrafficControlSystem.Interface.Services;
 using TrafficControlSystem.Models.DTOs;
+using TrafficControlSystem.Security;
 
 namespace TrafficControlSystem.Controllers;
 
@@ -10,31 +10,34 @@ namespace TrafficControlSystem.Controllers;
 [ApiController]
 public class TrafficDensityController : ControllerBase
 {
-    ITrafficDensityService _trafficDensityService;
+    private readonly ITrafficDensityService _trafficDensityService;
+
     public TrafficDensityController(ITrafficDensityService trafficDensityService)
     {
         _trafficDensityService = trafficDensityService;
     }
+
     // POST : AddTrafficDensity
     [HttpPost("CreateTrafficDensity")]
+    [Authorize(Policy = Policies.Controller)]
     public async Task<IActionResult> CreateTrafficDensity(CreateTrafficDensityDto createTrafficDensityDto)
     {
-        var trafficDensity = await _trafficDensityService.CreateTrafficDensity(createTrafficDensityDto);
-        if (trafficDensity.Status == true)
-        {
-            return Ok(trafficDensity);
-        }
-        return Ok(trafficDensity);
+        return Ok(await _trafficDensityService.CreateTrafficDensity(createTrafficDensityDto));
     }
-    // GET : GetAllTrafficDensitys
-    [HttpGet("GetAllTrafficDensitys")]
-    public async Task<IActionResult> GetAllTrafficDensitys()
+
+    // POST : all four lanes at the start of a signal cycle
+    [HttpPost("RecordCycle")]
+    [Authorize(Policy = Policies.Controller)]
+    public async Task<IActionResult> RecordCycle(RecordCycleDto cycle)
     {
-        var trafficDensitys = await _trafficDensityService.GetAllTrafficDensitys();
-        if (trafficDensitys.Status == true)
-        {
-            return Ok(trafficDensitys);
-        }
-        return Ok(trafficDensitys);
+        return Ok(await _trafficDensityService.RecordCycle(cycle));
+    }
+
+    // GET : newest first
+    [HttpGet("GetAllTrafficDensitys")]
+    [Authorize(Policy = Policies.Dashboard)]
+    public async Task<IActionResult> GetAllTrafficDensitys([FromQuery] PageQuery query)
+    {
+        return Ok(await _trafficDensityService.GetAllTrafficDensitys(query));
     }
 }

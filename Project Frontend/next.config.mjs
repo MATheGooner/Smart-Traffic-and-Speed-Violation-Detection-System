@@ -1,24 +1,18 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'export',
-  trailingSlash: true,
-  eslint: {
-    ignoreDuringBuilds: true,
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+    ]
   },
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  images: {
-    unoptimized: true
-  },
-  // Set the base path for GitHub Pages
-  basePath: process.env.NODE_ENV === 'production' && process.env.GITHUB_PAGES 
-    ? '/smart_traffic_management_and_speed_violation_detection_system' 
-    : '',
-  // Set asset prefix for GitHub Pages
-  assetPrefix: process.env.NODE_ENV === 'production' && process.env.GITHUB_PAGES 
-    ? '/smart_traffic_management_and_speed_violation_detection_system/' 
-    : '',
 }
 
 export default nextConfig

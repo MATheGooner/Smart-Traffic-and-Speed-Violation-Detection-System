@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware-logic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -O2 -Wall -Wextra -o /tmp/firmware-tests test_firmware.cpp && /tmp/firmware-tests
+        working-directory: Firmware Tests
+
+  firmware-build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { sketch: Nano_A__Counting_and_Speed_Logic, board: "arduino:avr:nano" }
+          - { sketch: Nano_B__Counting_and_Speed_Logic, board: "arduino:avr:nano" }
+          - { sketch: ESP_32_Traffic_Control, board: "esp32:esp32:esp32" }
+          - { sketch: ESP32_CAM_Capturing_Lane_1, board: "esp32:esp32:esp32cam" }
+          - { sketch: ESP32_CAM_Capturing_Lane_2, board: "esp32:esp32:esp32cam" }
+          - { sketch: ESP32_CAM_Capturing_Lane_3, board: "esp32:esp32:esp32cam" }
+          - { sketch: ESP32_CAM_Capturing_Lane_4, board: "esp32:esp32:esp32cam" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install the board package
+        run: |
+          arduino-cli config init --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          case "${{ matrix.board }}" in
+            arduino:*) arduino-cli core install arduino:avr@1.8.6 ;;
+            esp32:*) arduino-cli core install esp32:esp32@3.2.0 && arduino-cli lib install ArduinoJson@7.4.2 ;;
+          esac
+      - run: arduino-cli compile -b ${{ matrix.board }} "Microcontroller Codes/${{ matrix.sketch }}"
+
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0.36
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 6.0.x
+      - run: dotnet test Backend.Tests.csproj
+        working-directory: Backend Tests
+        env:
+          TEST_MYSQL: Server=127.0.0.1;Port=3306;User=root
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Project Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Project Frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

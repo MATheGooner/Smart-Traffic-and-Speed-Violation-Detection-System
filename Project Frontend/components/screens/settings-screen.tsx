@@ -1,174 +1,128 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useTheme } from "next-themes"
+import { signOut } from "@/components/app-shell"
+import { Loaded, PageHeader } from "@/components/states"
+import { useLaneNames } from "@/components/use-system"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
-import { Button } from "@/components/ui/button"
-import { useTheme } from "next-themes"
-import { Moon, Sun } from "lucide-react"
+import { NativeSelect } from "@/components/ui/native-select"
+import { SPEED_LIMIT_KMH, type Lane } from "@/lib/types"
+import { requestJson } from "@/lib/use-live"
 
-// Mock road data
-const roads = [
-  { id: 1, name: "Lane 1", speedLimit: 20 },
-  { id: 2, name: "Lane 2", speedLimit: 20 },
-  { id: 3, name: "Lane 3", speedLimit: 20 },
-  { id: 4, name: "Lane 4", speedLimit: 20 },
-]
+function LaneNameForm({ lane, onSaved }: { lane: Lane; onSaved: () => void }) {
+  const [name, setName] = useState(lane.name)
+  const [state, setState] = useState<{ kind: "idle" | "saving" | "saved" | "failed"; text?: string }>({ kind: "idle" })
+  const changed = name.trim() !== lane.name && name.trim() !== ""
 
-export function SettingsScreen() {
-  const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-  const [isDarkMode, setIsDarkMode] = useState(false)
-  const [speedLimits, setSpeedLimits] = useState(roads)
-  const [notifications, setNotifications] = useState({
-    speedViolations: true,
-    congestionAlerts: true,
-    cameraOffline: false,
-    dailyReports: true,
-  })
-
-  // useEffect to handle mounting state and initial theme
-  useEffect(() => {
-    setMounted(true)
-    setIsDarkMode(theme === "dark")
-  }, [theme])
-
-  // Handle speed limit change
-  const handleSpeedLimitChange = (id: number, value: string) => {
-    const newValue = Number.parseInt(value) || 0
-    setSpeedLimits(speedLimits.map((road) => (road.id === id ? { ...road, speedLimit: newValue } : road)))
-  }
-
-  // Handle notification toggle
-  const handleNotificationToggle = (key: keyof typeof notifications) => {
-    setNotifications({
-      ...notifications,
-      [key]: !notifications[key],
-    })
-  }
-
-  // Handle save settings
-  const handleSave = () => {
-    // In a real app, this would save to a backend
-    alert("Settings saved successfully!")
-  }
-
-  // Handle theme toggle
-  const handleThemeToggle = (checked: boolean) => {
-    const newTheme = checked ? "dark" : "light"
-    setTheme(newTheme)
-    setIsDarkMode(checked)
-  }
-
-  // Don't render theme toggle until component is mounted to avoid hydration mismatch
-  if (!mounted) {
-    return (
-      <div className="px-4 py-3 space-y-4">
-        <h1 className="text-xl font-bold">Settings</h1>
-        <div className="h-[400px] flex items-center justify-center">
-          <p className="text-muted-foreground">Loading settings...</p>
-        </div>
-      </div>
-    )
+  async function save(event: React.FormEvent) {
+    event.preventDefault()
+    setState({ kind: "saving" })
+    try {
+      await requestJson("/api/traffic/lanes", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...lane, name: name.trim(), maxSpeed: SPEED_LIMIT_KMH }),
+      })
+      setState({ kind: "saved" })
+      onSaved()
+    } catch (e) {
+      setState({ kind: "failed", text: e instanceof Error ? e.message : "The request failed." })
+    }
   }
 
   return (
-    <div className="px-4 py-3 space-y-4">
-      <h1 className="text-xl font-bold">Settings</h1>
+    <form onSubmit={save} className="space-y-1.5">
+      <Label htmlFor={`lane-${lane.id}`}>Name of lane {lane.id}</Label>
+      <div className="flex gap-2">
+        <Input
+          id={`lane-${lane.id}`}
+          value={name}
+          maxLength={60}
+          onChange={(e) => {
+            setName(e.target.value)
+            setState({ kind: "idle" })
+          }}
+        />
+        <Button type="submit" variant="outline" disabled={!changed || state.kind === "saving"}>
+          {state.kind === "saving" ? "Saving…" : "Save"}
+        </Button>
+      </div>
+      <p aria-live="polite" className="min-h-5 text-sm">
+        {state.kind === "saved" && <span className="text-good">Saved</span>}
+        {state.kind === "failed" && <span className="text-destructive">Not saved. {state.text}</span>}
+      </p>
+    </form>
+  )
+}
 
-      <Card className="rounded-xl">
-        <CardHeader className="pb-2 px-4 pt-4">
-          <CardTitle className="text-base">Theme Settings</CardTitle>
-          <CardDescription className="text-xs">Customize the app appearance</CardDescription>
-        </CardHeader>
-        <CardContent className="px-4 pb-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Sun className="h-5 w-5" />
-              <Label htmlFor="theme-toggle">Theme Mode</Label>
-              <Moon className="h-5 w-5" />
-            </div>
-            <Switch id="theme-toggle" checked={isDarkMode} onCheckedChange={handleThemeToggle} />
-          </div>
-        </CardContent>
-      </Card>
+export function SettingsScreen() {
+  const { live } = useLaneNames()
+  const { theme, setTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
 
-      <Card className="rounded-xl">
-        <CardHeader className="pb-2 px-4 pt-4">
-          <CardTitle className="text-base">Speed Limits</CardTitle>
-          <CardDescription className="text-xs">Configure speed limits for different Lanes</CardDescription>
-        </CardHeader>
-        <CardContent className="px-4 pb-4">
-          <div className="space-y-4">
-            {speedLimits.map((road) => (
-              <div key={road.id} className="grid grid-cols-2 items-center gap-4">
-                <Label htmlFor={`road-${road.id}`}>{road.name}</Label>
-                <div className="flex items-center">
-                  <Input
-                    id={`road-${road.id}`}
-                    type="number"
-                    value={road.speedLimit}
-                    onChange={(e) => handleSpeedLimitChange(road.id, e.target.value)}
-                    className="w-20"
-                    min="5"
-                    max="120"
-                  />
-                  <span className="ml-2">km/h</span>
+  return (
+    <>
+      <PageHeader title="Settings" text="Lane names are shared. The theme applies to this browser only." />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Lane names</CardTitle>
+            <CardDescription>Shown throughout the dashboard.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Loaded live={live} height="h-64">
+              {(data) => (
+                <div className="space-y-2">
+                  {data.lanes.map((lane) => (
+                    <LaneNameForm key={lane.id} lane={lane} onSaved={live.reload} />
+                  ))}
                 </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-xl">
-        <CardHeader className="pb-2 px-4 pt-4">
-          <CardTitle className="text-base">Notifications</CardTitle>
-          <CardDescription className="text-xs">Configure alert notifications</CardDescription>
-        </CardHeader>
-        <CardContent className="px-4 pb-4">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="notify-speed">Speed Violation Alerts</Label>
-              <Switch
-                id="notify-speed"
-                checked={notifications.speedViolations}
-                onCheckedChange={() => handleNotificationToggle("speedViolations")}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="notify-congestion">Congestion Alerts</Label>
-              <Switch
-                id="notify-congestion"
-                checked={notifications.congestionAlerts}
-                onCheckedChange={() => handleNotificationToggle("congestionAlerts")}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="notify-camera">Camera Offline Alerts</Label>
-              <Switch
-                id="notify-camera"
-                checked={notifications.cameraOffline}
-                onCheckedChange={() => handleNotificationToggle("cameraOffline")}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="notify-reports">Daily Report Notifications</Label>
-              <Switch
-                id="notify-reports"
-                checked={notifications.dailyReports}
-                onCheckedChange={() => handleNotificationToggle("dailyReports")}
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Button className="w-full" onClick={handleSave}>
-        Save Settings
-      </Button>
-    </div>
+              )}
+            </Loaded>
+          </CardContent>
+        </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Speed limit</CardTitle>
+              <CardDescription>
+                The Arduino Nanos measure speed and apply the limit themselves. To change it, update the firmware.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-2xl font-semibold">{SPEED_LIMIT_KMH} km/h</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Appearance</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1.5">
+              <Label htmlFor="theme">Theme</Label>
+              <NativeSelect id="theme" value={mounted ? theme : "system"} onChange={(e) => setTheme(e.target.value)}>
+                <option value="system">Same as this device</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </NativeSelect>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Account</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Button variant="outline" onClick={signOut}>
+                Sign out
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </>
   )
 }

@@ -19,6 +19,24 @@ namespace Traffic_Control_System.Migrations
                 .HasAnnotation("ProductVersion", "6.0.20")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
+            modelBuilder.Entity("TrafficControlSystem.Entities.DeviceStatus", b =>
+                {
+                    b.Property<string>("DeviceId")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("StatusJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.HasKey("DeviceId");
+
+                    b.ToTable("DeviceStatuses");
+                });
+
             modelBuilder.Entity("TrafficControlSystem.Entities.Images", b =>
                 {
                     b.Property<int>("Id")
@@ -109,14 +127,24 @@ namespace Traffic_Control_System.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
+                    b.Property<int?>("Arrivals")
+                        .HasColumnType("int");
+
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<string>("CycleId")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("DateFromDevice")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<int>("DeletedBy")
                         .HasColumnType("int");
@@ -126,6 +154,9 @@ namespace Traffic_Control_System.Migrations
 
                     b.Property<int>("Density")
                         .HasColumnType("int");
+
+                    b.Property<double?>("IntervalSeconds")
+                        .HasColumnType("double");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("tinyint(1)");
@@ -139,14 +170,21 @@ namespace Traffic_Control_System.Migrations
                     b.Property<DateTime?>("LastModifiedOn")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<int>("density_percentage")
+                    b.Property<int?>("PriorityRank")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("density_percentage")
                         .HasColumnType("int");
 
                     b.Property<string>("traffic_status")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Date");
+
+                    b.HasIndex("CycleId", "LaneId")
+                        .IsUnique();
 
                     b.ToTable("TrafficDensity");
                 });
@@ -169,8 +207,11 @@ namespace Traffic_Control_System.Migrations
                     b.Property<DateTime?>("DeletedOn")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<string>("EventId")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
                     b.Property<string>("ImageUrl")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<bool>("IsDeleted")
@@ -185,17 +226,63 @@ namespace Traffic_Control_System.Migrations
                     b.Property<DateTime?>("LastModifiedOn")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<int>("Speed")
+                    b.Property<double?>("Speed")
+                        .HasColumnType("double");
+
+                    b.Property<int?>("SpeedLimit")
                         .HasColumnType("int");
+
+                    b.Property<string>("VehicleNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
 
                     b.Property<DateTime>("ViolationTime")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<bool>("ViolationTimeFromDevice")
+                        .HasColumnType("tinyint(1)");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("EventId")
+                        .IsUnique();
 
                     b.HasIndex("LaneId");
 
+                    b.HasIndex("ViolationTime");
+
                     b.ToTable("Violations");
+                });
+
+            modelBuilder.Entity("TrafficControlSystem.Entities.ViolationImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CapturedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("ImageIndex")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("ViolationId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ViolationId", "ImageIndex")
+                        .IsUnique();
+
+                    b.ToTable("ViolationImages");
                 });
 
             modelBuilder.Entity("TrafficControlSystem.Entities.Violation", b =>
@@ -207,6 +294,20 @@ namespace Traffic_Control_System.Migrations
                         .IsRequired();
 
                     b.Navigation("Lane");
+                });
+
+            modelBuilder.Entity("TrafficControlSystem.Entities.ViolationImage", b =>
+                {
+                    b.HasOne("TrafficControlSystem.Entities.Violation", null)
+                        .WithMany("Images")
+                        .HasForeignKey("ViolationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TrafficControlSystem.Entities.Violation", b =>
+                {
+                    b.Navigation("Images");
                 });
 #pragma warning restore 612, 618
         }

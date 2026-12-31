@@ -4,6 +4,7 @@ namespace TrafficControlSystem.Interface.Services;
 
 public interface ITrafficDensityService
 {
-    public Task<BaseResponse> CreateTrafficDensity(CreateTrafficDensityDto createTrafficDensityDto);
-    public Task<TrafficDensitysResponse> GetAllTrafficDensitys();
+    Task<BaseResponse> CreateTrafficDensity(CreateTrafficDensityDto createTrafficDensityDto);
+    Task<BaseResponse> RecordCycle(RecordCycleDto cycle);
+    Task<TrafficDensitysResponse> GetAllTrafficDensitys(PageQuery query);
 }

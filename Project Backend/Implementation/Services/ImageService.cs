@@ -8,97 +8,49 @@ namespace TrafficControlSystem.Implementation.Services;
 public class ImageService : IImageService
 {
     private readonly IImageRepo _imageRepo;
-    private readonly ILaneRepo _laneRepo;
+    private readonly ICloudinaryService _cloudinaryService;
 
-    public ImageService(IImageRepo imageRepo, ILaneRepo laneRepo)
+    public ImageService(IImageRepo imageRepo, ICloudinaryService cloudinaryService)
     {
-        _laneRepo = laneRepo;
         _imageRepo = imageRepo;
+        _cloudinaryService = cloudinaryService;
     }
 
     public async Task<BaseResponse> CreateImage(CreateImageDto createImageDto)
     {
-        if (createImageDto != null)
+        if (createImageDto.ImageFile.Length > JpegValidator.MaxBytes) return BaseResponse.Fail("The image is too large.");
+        using var stream = new MemoryStream();
+        await createImageDto.ImageFile.CopyToAsync(stream);
+        var bytes = stream.ToArray();
+        var problem = JpegValidator.FindProblem(bytes);
+        if (problem != null) return BaseResponse.Fail(problem);
+
+        // Files on a container's own disk disappear at every deployment.
+        var url = await _cloudinaryService.UploadImageAsync(
+            $"lane-images/lane-{createImageDto.LaneId}/{Guid.NewGuid():N}", bytes);
+        await _imageRepo.Create(new Images
         {
-            var folderPath = Path.Combine(Directory.GetCurrentDirectory() + "..\\Images\\");
-            if (!System.IO.Directory.Exists(folderPath))
-            {
-                Directory.CreateDirectory(folderPath);
-            }
-            var imagePath = "";
-            if (createImageDto.ImageFile != null)
-            {
-                var fileName = Guid.NewGuid().ToString().Substring(0, 15);
-                var filePath = Path.Combine(folderPath, fileName);
-                var extension = Path.GetExtension(createImageDto.ImageFile.FileName);
-                if (!System.IO.Directory.Exists(filePath))
-                {
-                    using (var stream = new FileStream(filePath, FileMode.Create))
-                    {
-                        await createImageDto.ImageFile.CopyToAsync(stream);
-                    }
-                    imagePath = fileName;
-                }
-            }
-            var image = new Images()
-            {
-                LaneId = createImageDto.LaneId,
-                ImageUrl = imagePath,
-            };
-            await _imageRepo.Create(image);
-            return new BaseResponse
-            {
-                Status = true,
-                Message = "Image uploaded successfully."
-            };
-        }
-        return new BaseResponse
-        {
-            Status = false,
-            Message = "Invalid image data."
-        };
+            LaneId = createImageDto.LaneId,
+            ImageUrl = url,
+            CreatedAt = DateTime.UtcNow
+        });
+        return BaseResponse.Ok("Image uploaded successfully.");
     }
 
     public async Task<ImagesResponse> GetRecentImages()
     {
-        var laneIds = new List<int>();
-        var lanes = await _laneRepo.GetAll();
-        if (lanes != null) {
-            foreach (var lane in lanes)    laneIds.Add(lane.Id);
-        }
-        var images = await _imageRepo.GetAll();
-        var ImagesList = new List<Images>();
-        if (images != null && images.Any())
-        {
-            foreach(var id in laneIds)  ImagesList.Add(images.LastOrDefault(x => x.LaneId == id));
-            return new ImagesResponse
-            {
-                Status = true,
-                Message = "Images retrieved successfully.",
-                Images = ImagesList.Select(x => new GetImageDto
-                {
-                    Id = x.Id,
-                    LaneId = x.LaneId,
-                    ImageBlob = GetImageBlob(x.ImageUrl),
-                    CreatedAt = x.CreatedAt
-                }).ToList()
-            };
-        }
+        var images = await _imageRepo.GetLatestPerLane();
         return new ImagesResponse
         {
-            Status = false,
-            Message = "No images found."
+            Status = true,
+            Message = images.Count == 0 ? "No images found." : "Images retrieved successfully.",
+            Images = images.Select(x => new GetImageDto
+            {
+                Id = x.Id,
+                LaneId = x.LaneId,
+                ImageUrl = x.ImageUrl,
+                CreatedAt = x.CreatedAt
+            }).ToList()
         };
-    }
-    public string GetImageBlob(string imageUrl)
-    {
-        var folderPath = Path.Combine(Directory.GetCurrentDirectory() + "..\\Images\\");
-        var filePath = Path.Combine(folderPath, imageUrl);
-        if (File.Exists(filePath))
-        {
-            byte[] imageBytes = File.ReadAllBytes(filePath);
-            return Convert.ToBase64String(imageBytes);
-        }
-        return null;
     }
 }

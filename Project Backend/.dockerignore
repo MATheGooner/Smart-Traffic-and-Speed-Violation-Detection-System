@@ -1,0 +1,11 @@
+bin/
+obj/
+out/
+.vs/
+.vscode/
+Images/
+appsettings.Local.json
+appsettings.Development.json
+appsettings.Local.example.json
+*.user
+README.md

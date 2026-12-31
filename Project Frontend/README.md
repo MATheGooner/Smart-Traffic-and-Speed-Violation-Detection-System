@@ -1,85 +1,36 @@
-# Smart Traffic Management and Speed Violation Detection System
+# Website
 
-A Next.js-based traffic monitoring application with real-time data visualization and violation tracking.
+Next.js 14 dashboard with five pages: Overview, Lanes, Violations, Reports and Settings.
 
-## 🚀 Deployment
+## Run it locally
 
-This project is configured for dual deployment:
+You need Node 18.17 or later and a running [backend](../Project%20Backend/README.md).
 
-### GitHub Pages (Static Site)
-- **URL**: `https://pharniyii.github.io/smart_traffic_management_and_speed_violation_detection_system/`
-- **Branch**: `gh-pages` (auto-generated)
-- **Deployment**: Automatic via GitHub Actions on push to `main`
+1. Copy `.env.example` to `.env.local` and fill it in.
+2. Run:
+   ```
+   npm install
+   npm run dev
+   ```
+3. Open `http://localhost:3000`.
 
-### Vercel (Full-Stack)
-- **URL**: Custom Vercel domain
-- **Branch**: `main`
-- **Deployment**: Automatic via Vercel integration
+| Command | Purpose |
+|---|---|
+| `npm run build` | Production build |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint, where warnings also fail |
+| `npm test` | Tests |
 
-## 🛠️ Setup Instructions
+## Deploy to Vercel
 
-### 1. Enable GitHub Pages
-1. Go to your repository settings
-2. Navigate to "Pages" section
-3. Set source to "Deploy from a branch"
-4. Select `gh-pages` branch
-5. Click Save
+Choose `Project Frontend` as the root directory and set the variables listed in `.env.example`. See [docs/deployment.md](../docs/deployment.md).
 
-### 2. Connect to Vercel
-1. Visit [vercel.com](https://vercel.com)
-2. Import your GitHub repository
-3. Vercel will automatically detect Next.js and configure deployment
-4. Set environment variables if needed
+## What the figures mean
 
-### 3. Local Development
-\`\`\`bash
-# Install dependencies
-npm install
+- **Signals and counts** come from the ESP32's latest report. If it is more than 30 seconds old, the page shows "Unknown" instead of the old state.
+- **Vehicles** are arrivals counted by sensor A, not the length of a queue.
+- **A gap in a chart** means there are no records. It does not mean zero vehicles.
+- **"Not measured"** means the photos arrived without a valid speed.
+- **The speed limit** is set in the Nano firmware, so the website only displays it.
 
-# Run development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Build for GitHub Pages
-npm run build:github
-\`\`\`
-
-## 📁 Project Structure
-
-\`\`\`
-├── app/                    # Next.js app directory
-├── components/            # React components
-├── lib/                   # Utilities and API services
-├── .github/workflows/     # GitHub Actions
-├── next.config.mjs        # Next.js configuration
-└── vercel.json           # Vercel configuration
-\`\`\`
-
-## 🔧 Configuration Files
-
-- `next.config.mjs`: Handles static export and GitHub Pages paths
-- `.github/workflows/deploy.yml`: Automates GitHub Pages deployment
-- `vercel.json`: Configures Vercel deployment settings
-
-## 🌐 Environment Variables
-
-For Vercel deployment, set these in your Vercel dashboard:
-- `NEXT_PUBLIC_API_BASE_URL`: Your API base URL
-- `MONGODB_URI`: MongoDB connection string (if using)
-
-## 📱 Features
-
-- Real-time traffic density monitoring
-- Speed violation tracking
-- Mobile-responsive design
-- Dark/light theme support
-- Interactive charts and graphs
-
-## 🔄 Deployment Workflow
-
-1. Push changes to `main` branch
-2. GitHub Actions automatically builds and deploys to GitHub Pages
-3. Vercel automatically deploys the full-stack version
-4. Both deployments are independent and fully functional
+If the backend cannot be reached, pages show the error and keep the last real data. They never show sample data.

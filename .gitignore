@@ -1,0 +1,26 @@
+# Secrets
+secrets.h
+appsettings.Local.json
+.env
+.env.*
+!.env.example
+
+# Build output
+bin/
+obj/
+out/
+node_modules/
+.next/
+*.tsbuildinfo
+TestResults/
+
+# Editors and systems
+.vs/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Photograph of an identifiable person: never publish
+Project Backend/Images/DSC00179.JPG

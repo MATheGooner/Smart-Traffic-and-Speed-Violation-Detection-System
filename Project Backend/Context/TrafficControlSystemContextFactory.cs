@@ -1,24 +1,27 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Microsoft.Extensions.Configuration;
-using System.IO;
 
-namespace TrafficControlSystem.Context
+namespace TrafficControlSystem.Context;
+
+/// <summary>
+/// Used only by the "dotnet ef" command line tools. Creating migrations or scripts needs
+/// no database; commands that do connect use the same settings as the application.
+/// </summary>
+public class TrafficControlSystemContextFactory : IDesignTimeDbContextFactory<TrafficControlSystemContext>
 {
-    public class TrafficControlSystemContextFactory : IDesignTimeDbContextFactory<TrafficControlSystemContext>
+    public TrafficControlSystemContext CreateDbContext(string[] args)
     {
-        public TrafficControlSystemContext CreateDbContext(string[] args)
-        {
-            IConfigurationRoot config = new ConfigurationBuilder()
-                .SetBasePath(Directory.GetCurrentDirectory())
-                .AddJsonFile("appsettings.Development.json")
-                .Build();
-            var connectionString = config.GetConnectionString("TrafficControlSystemContext");
+        var config = new ConfigurationBuilder()
+            .SetBasePath(Directory.GetCurrentDirectory())
+            .AddJsonFile("appsettings.json", optional: true)
+            .AddJsonFile("appsettings.Local.json", optional: true)
+            .AddEnvironmentVariables()
+            .Build();
 
-            var optionsBuilder = new DbContextOptionsBuilder<TrafficControlSystemContext>();
-            optionsBuilder.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString));
-
-            return new TrafficControlSystemContext(optionsBuilder.Options);
-        }
+        var options = new DbContextOptionsBuilder<TrafficControlSystemContext>()
+            .UseMySql(DatabaseSettings.GetConnectionString(config) ?? DatabaseSettings.DesignTimeOnly,
+                DatabaseSettings.GetServerVersion(config))
+            .Options;
+        return new TrafficControlSystemContext(options);
     }
 }

@@ -4,130 +4,77 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-
+    color-scheme: light;
+    --radius: 0.625rem;
+    --background: 210 20% 98%;
+    --foreground: 220 25% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-
-    --chart-1: 221.2 83.2% 53.3%; /* Primary blue */
-    --chart-2: 0 84.2% 60.2%; /* Destructive red */
-    --chart-3: 48 96% 89.2%; /* Yellow */
-    --chart-4: 142.1 76.2% 36.3%; /* Green */
+    --card-foreground: 220 25% 10%;
+    --primary: 213 72% 42%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 20% 94%;
+    --secondary-foreground: 220 25% 15%;
+    --muted: 214 20% 94%;
+    --muted-foreground: 218 11% 40%;
+    --accent: 214 30% 93%;
+    --accent-foreground: 220 25% 15%;
+    --destructive: 0 68% 44%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 18% 88%;
+    --input: 214 14% 58%;
+    --ring: 213 72% 42%;
+    /* Text colours for states; the signal lamps use the fixed colours below. */
+    --good: 130 90% 23%;
+    --warning: 32 95% 30%;
+    /* Lane colours, in fixed order. Checked for colour-blind separation. */
+    --lane-1: #257de0;
+    --lane-2: #f47230;
+    --lane-3: #00b894;
+    --lane-4: #f2a600;
+    --grid: #e7e7e7;
+    --axis: #666666;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
-
-    --chart-1: 217.2 91.2% 59.8%;
-    --chart-2: 0 84.2% 60.2%;
-    --chart-3: 48 96% 89.2%;
-    --chart-4: 142.1 76.2% 36.3%;
+    color-scheme: dark;
+    --background: 220 14% 6%;
+    --foreground: 210 15% 93%;
+    --card: 0 0% 10%;
+    --card-foreground: 210 15% 93%;
+    --primary: 211 83% 68%;
+    --primary-foreground: 220 40% 10%;
+    --secondary: 220 8% 17%;
+    --secondary-foreground: 210 15% 93%;
+    --muted: 220 8% 17%;
+    --muted-foreground: 215 9% 66%;
+    --accent: 220 9% 19%;
+    --accent-foreground: 210 15% 93%;
+    --destructive: 0 80% 70%;
+    --destructive-foreground: 0 40% 10%;
+    --border: 220 7% 21%;
+    --input: 220 6% 42%;
+    --ring: 211 83% 68%;
+    --good: 122 50% 58%;
+    --warning: 40 90% 60%;
+    --lane-1: #338ced;
+    --lane-2: #e76624;
+    --lane-3: #00a888;
+    --lane-4: #d28e05;
+    --grid: #303030;
+    --axis: #9c9c9c;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
   }
 }
 
-/* Mobile app specific styles */
-.mobile-container {
-  /* Status bar styling */
-  padding-top: env(safe-area-inset-top);
-  /* Bottom bar styling */
-  padding-bottom: env(safe-area-inset-bottom);
-  position: relative;
-  overflow: hidden;
-}
-
-/* Adjust scrolling behavior for mobile feel */
-* {
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Prevent text selection for app-like feel */
-.no-select {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-/* Mobile card styling */
-.card {
-  @apply rounded-xl shadow-sm;
-}
-
-/* Mobile-specific tap highlight */
-@media (hover: none) {
-  a:active,
-  button:active {
-    @apply bg-primary/10;
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
   }
-}
-
-/* Ensure bottom navigation stays fixed */
-.mobile-container .bottom-navigation {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 50;
-}
-
-/* Ensure content doesn't get hidden behind the bottom navigation */
-.mobile-container main {
-  padding-bottom: 4rem;
 }

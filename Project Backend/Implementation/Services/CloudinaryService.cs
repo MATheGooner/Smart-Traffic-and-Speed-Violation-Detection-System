@@ -1,42 +1,49 @@
+using System.Net;
 using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using TrafficControlSystem.Interface.Services;
+using TrafficControlSystem.Models.DTOs;
+
 namespace TrafficControlSystem.Implementation.Services;
+
 public class CloudinaryService : ICloudinaryService
 {
-    private readonly Cloudinary _cloudinary;
+    private readonly Cloudinary? _cloudinary;
 
-    public CloudinaryService()
+    public CloudinaryService(IConfiguration config)
     {
-        Account account = new Account(
-            "dj8cfcq4x",
-            "992598965352432",
-            "NItNFiKswHqavZTlyTS-hgDjgcY");
+        var cloudName = config["Cloudinary:CloudName"];
+        var apiKey = config["Cloudinary:ApiKey"];
+        var apiSecret = config["Cloudinary:ApiSecret"];
+        if (string.IsNullOrWhiteSpace(cloudName) || string.IsNullOrWhiteSpace(apiKey) ||
+            string.IsNullOrWhiteSpace(apiSecret)) return;
 
-        _cloudinary = new Cloudinary(account);
+        _cloudinary = new Cloudinary(new Account(cloudName, apiKey, apiSecret));
         _cloudinary.Api.Secure = true;
     }
 
-    public async Task<string> UploadImageAsync(string filePath, MemoryStream stream)
+    public async Task<string> UploadImageAsync(string publicId, byte[] image)
     {
-        var uploadParams = new ImageUploadParams()
-        {
-            File = new FileDescription(filePath, stream),
-            Folder = "uploads", // Optional: save to a specific folder
-            UseFilename = true,
-            UniqueFilename = false,
-            Overwrite = true
-        };
+        if (_cloudinary == null) throw new ImageStorageException("Cloudinary is not configured.");
 
-        var uploadResult = await _cloudinary.UploadAsync(uploadParams);
+        ImageUploadResult result;
+        try
+        {
+            using var stream = new MemoryStream(image);
+            result = await _cloudinary.UploadAsync(new ImageUploadParams
+            {
+                File = new FileDescription(publicId + ".jpg", stream),
+                PublicId = publicId,
+                Overwrite = false
+            });
+        }
+        catch (Exception e)
+        {
+            throw new ImageStorageException("Cloudinary could not be reached.", e);
+        }
 
-        if (uploadResult.StatusCode == System.Net.HttpStatusCode.OK)
-        {
-            return uploadResult.SecureUrl.ToString(); // Get the image URL
-        }
-        else
-        {
-            throw new Exception("Image upload failed: " + uploadResult.Error?.Message);
-        }
+        if (result.Error != null || result.StatusCode != HttpStatusCode.OK || result.SecureUrl == null)
+            throw new ImageStorageException($"Cloudinary refused the image: {result.Error?.Message ?? result.StatusCode.ToString()}");
+        return result.SecureUrl.ToString();
     }
 }

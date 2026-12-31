@@ -4,6 +4,7 @@ namespace TrafficControlSystem.Interface.Services;
 
 public interface IViolationService
 {
-    public Task<BaseResponse> CreateViolation(CreateViolationDto createViolationDto);
-    public Task<ViolationsResponse> GetAllViolations();
+    Task<BaseResponse> CreateViolation(CreateViolationDto createViolationDto);
+    Task<BaseResponse> AddEvidence(EvidenceDto evidence, byte[] image);
+    Task<ViolationsResponse> GetAllViolations(ViolationQuery query);
 }

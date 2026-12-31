@@ -8,15 +8,16 @@ RUN dotnet restore
 
 # Copy everything else and build
 COPY . ./
-RUN dotnet publish -c Release -o out
+RUN dotnet publish "Traffic Control System.csproj" -c Release -o out
 
 # Use a smaller runtime image for final container
 FROM mcr.microsoft.com/dotnet/aspnet:6.0
 WORKDIR /app
 COPY --from=build /app/out .
 
-# Expose port 7255 for Railway (you can also expose 443 if using HTTPS)
-EXPOSE 7255
+# Used unless the host sets PORT, as Railway does.
+ENV ASPNETCORE_URLS=http://+:8080
+EXPOSE 8080
 
 # Start the app
 ENTRYPOINT ["dotnet", "Traffic Control System.dll"]

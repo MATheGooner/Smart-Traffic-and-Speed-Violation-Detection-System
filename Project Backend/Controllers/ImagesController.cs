@@ -1,8 +1,8 @@
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using TrafficControlSystem.Implementation.Services;
 using TrafficControlSystem.Interface.Services;
 using TrafficControlSystem.Models.DTOs;
+using TrafficControlSystem.Security;
 
 namespace TrafficControlSystem.Controllers;
 
@@ -10,31 +10,29 @@ namespace TrafficControlSystem.Controllers;
 [ApiController]
 public class ImagesController : ControllerBase
 {
-    IImageService _imagesService;
+    private readonly IImageService _imagesService;
+
     public ImagesController(IImageService imagesService)
     {
         _imagesService = imagesService;
     }
+
     // POST : AddImages
     [HttpPost("CreateImages")]
+    [Authorize(Policy = Policies.Camera)]
+    [RequestSizeLimit(3 * 1024 * 1024)]
     public async Task<IActionResult> CreateImages([FromForm] CreateImageDto createImagesDto)
     {
+        if (!User.MayReportLane(createImagesDto.LaneId)) return Forbid();
         var images = await _imagesService.CreateImage(createImagesDto);
-        if (images.Status == true)
-        {
-            return Ok(images);
-        }
-        return BadRequest(images);
+        return images.Status ? Ok(images) : BadRequest(images);
     }
+
     // GET : GetRecentImages
     [HttpGet("GetRecentImages")]
+    [Authorize(Policy = Policies.Dashboard)]
     public async Task<IActionResult> GetRecentImages()
     {
-        var imagess = await _imagesService.GetRecentImages();
-        if (imagess.Status == true)
-        {
-            return Ok(imagess);
-        }
-        return BadRequest(imagess);
+        return Ok(await _imagesService.GetRecentImages());
     }
 }
